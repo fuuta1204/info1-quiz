@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>情報Ⅰ ランダム一問一答</title>
+<style>
+:root{color-scheme:light;--ink:#17233b;--muted:#65718a;--line:#e4e9f2;--blue:#315bd6;--pale:#f2f5fc}
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+main{max-width:720px;margin:0 auto;padding:26px 16px 48px}.top{margin-bottom:20px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--blue)}
+h1{font-size:26px;margin:7px 0}.sub{color:var(--muted);font-size:14px;line-height:1.6}
+.panel,.quiz{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 24px #1d31500a;margin:14px 0}
+label{font-size:13px;font-weight:700;display:block;margin-bottom:8px}
+select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:white;font-size:15px;color:var(--ink)}
+.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin:2px 0 10px}
+.track{height:7px;background:#edf0f6;border-radius:99px;overflow:hidden}.bar{height:100%;background:var(--blue);width:0%;transition:width .2s}
+.tag{display:inline-block;background:var(--pale);color:var(--blue);font-size:12px;font-weight:700;padding:6px 10px;border-radius:99px}
+.question{font-size:21px;font-weight:750;line-height:1.65;margin:20px 0 22px;min-height:95px}
+.answer{display:none;background:#f3f7ff;border:1px solid #dce6ff;border-radius:12px;padding:15px;line-height:1.7;font-size:16px}
+.answer.show{display:block}.answer strong{color:#244bb7}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button{border:0;border-radius:11px;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white;flex:1}.secondary{background:#edf1f8;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:16px}
+.end{text-align:center;padding:24px 8px}.end h2{margin:8px 0}
+@media(min-width:600px){main{padding-top:42px}.panel,.quiz{padding:24px}.question{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div class="eyebrow">INFORMATION I / STUDY</div>
+<h1>情報Ⅰ ランダム一問一答</h1>
+<div class="sub">6単元からランダム出題。答えを考えてから「解答を見る」を押そう！</div>
+</header>
+<section class="panel">
+<label for="unit">出題する単元</label>
+<select id="unit">
+<option value="all">全単元からランダム</option>
+<option>文字の表現／文字コード</option>
+<option>音のデジタル化</option>
+<option>色の表現</option>
+<option>画像のデジタル化</option>
+<option>記憶装置の性能</option>
+<option>コンピュータの構成と動作</option>
+</select>
+</section>
+<section class="quiz" aria-live="polite">
+<div class="stats"><span id="count">1問目</span><span id="score">正解 0 / 0</span></div>
+<div class="track"><div class="bar" id="bar"></div></div>
+<div style="margin-top:18px"><span class="tag" id="category">単元</span></div>
+<div class="question" id="question"></div>
+<div class="answer" id="answer"></div>
+<div class="actions">
+<button class="primary" id="reveal">解答を見る</button>
+<button class="secondary" id="next" disabled>次の問題 →</button>
+</div>
+<div class="note">※問題は一巡するまで重複しません。単元を変更すると、その単元の問題をシャッフルして最初から出題します。</div>
+</section>
+<section class="panel" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+<div><strong>学習の記録</strong><div class="sub" id="record">まだ解答していません</div></div>
+<button class="secondary" id="reset">最初からやり直す</button>
+</section>
+</main>
+<script>
+const bank = [
+["文字の表現／文字コード","コンピュータ内部で文字を表すために、文字に割り当てる番号を何という？","文字コード（符号位置）。"],
+["文字の表現／文字コード","ASCIIは主に何を表現するための文字コード？","英数字や基本的な記号など。"],
+["文字の表現／文字コード","日本語の文字を含む多くの文字を扱える、世界標準の文字コード規格は？","Unicode（ユニコード）。"],
+["文字の表現／文字コード","UTF-8は何の一種？","Unicodeをコンピュータ上で表すための符号化方式。"],
+["文字の表現／文字コード","1バイトは何ビット？","8ビット。"],
+["文字の表現／文字コード","英数字などを1文字1バイトで表す場合、1バイトで区別できるパターンは何通り？","2⁸＝256通り。"],
+["音のデジタル化","アナログ音声を一定時間ごとに区切って値を取り出す操作は？","標本化（サンプリング）。"],
+["音のデジタル化","標本化した値を、決められた段階の整数値に近似する操作は？","量子化。"],
+["音のデジタル化","量子化した値を2進数などの符号に変換する操作は？","符号化。"],
+["音のデジタル化","1秒間に標本化する回数を何という？","サンプリング周波数（標本化周波数）。単位はHz。"],
+["音のデジタル化","量子化で表す段階の細かさを決めるビット数は何と呼ばれる？","量子化ビット数。"],
+["音のデジタル化","サンプリング周波数が高いほど、一般に音の時間的な変化をどう捉えられる？","より細かく捉えられる。"],
+["音のデジタル化","音声データの容量を概算するとき、主に掛け合わせる4要素は？","サンプリング周波数×量子化ビット数×チャンネル数×時間。"],
+["色の表現","光の三原色をアルファベット3文字で表すと？","RGB（赤・緑・青）。"],
+["色の表現","RGBの各色を混ぜて白色光を作る混色方法は？","加法混色。"],
+["色の表現","色料の三原色として扱われる3色は？","シアン・マゼンタ・イエロー（CMY）。"],
+["色の表現","色料を混ぜるほど暗くなる混色方法は？","減法混色。"],
+["色の表現","RGBの各成分を8ビットで表すと、1画素あたり何ビット？","24ビット（各色256段階）。"],
+["色の表現","RGB各成分が8ビットの場合、表現できる色数は？","256×256×256＝約1,677万色。"],
+["画像のデジタル化","画像を小さな点の集まりとして表すとき、その点を何という？","画素（ピクセル）。"],
+["画像のデジタル化","画像の細かさを表す、画像を構成する画素の密度・数に関係する尺度は？","解像度。"],
+["画像のデジタル化","横方向と縦方向の画素数がそれぞれ800、600の画像は何画素？","800×600＝480,000画素。"],
+["画像のデジタル化","各画素の色を表すために使うビット数を何という？","色深度（ビット深度）。"],
+["画像のデジタル化","圧縮前のフルカラー画像の容量を概算する式は？","横画素数×縦画素数×1画素あたりのビット数÷8（バイト）。"],
+["画像のデジタル化","JPEGは主にどのような画像に使われ、一般にどのような圧縮？","写真などに使われることが多い非可逆圧縮。"],
+["画像のデジタル化","PNGの特徴として代表的な圧縮方式は？","可逆圧縮。画質を保ったまま圧縮できる。"],
+["記憶装置の性能","CPUが直接読み書きし、処理中のデータや命令を一時的に置く主記憶装置は？","メインメモリ（RAM）。"],
+["記憶装置の性能","電源を切ると基本的に内容が消える性質を何という？","揮発性。RAMは揮発性。"],
+["記憶装置の性能","電源を切ってもデータを保持できる性質を何という？","不揮発性。SSDやHDDなどは不揮発性。"],
+["記憶装置の性能","磁気ディスクを使ってデータを保存する補助記憶装置は？","HDD（ハードディスクドライブ）。"],
+["記憶装置の性能","フラッシュメモリを使い、可動部品がない補助記憶装置は？","SSD（ソリッドステートドライブ）。"],
+["記憶装置の性能","一般に、CPUに近く高速で容量が小さい記憶装置は何？","キャッシュメモリ。"],
+["記憶装置の性能","記憶装置のデータ転送速度を表すときに使われる単位の例を1つ答えて。","MB/s、GB/sなど（1秒あたりの転送量）。"],
+["コンピュータの構成と動作","コンピュータの五大装置を答えて。","入力装置・出力装置・記憶装置・制御装置・演算装置。"],
+["コンピュータの構成と動作","五大装置のうち、計算や論理演算を行う装置は？","演算装置。"],
+["コンピュータの構成と動作","各装置の動作を指示し、全体を制御する装置は？","制御装置。"],
+["コンピュータの構成と動作","演算装置と制御装置を合わせたものは一般に何と呼ばれる？","CPU（中央処理装置）。"],
+["コンピュータの構成と動作","CPUが命令を取り出し、解読し、実行する一連の流れを何という？","命令実行サイクル。"],
+["コンピュータの構成と動作","主記憶装置から命令を取り出す段階を何という？","命令の取り出し（フェッチ）。"],
+["コンピュータの構成と動作","取り出した命令の意味を解釈する段階を何という？","命令の解読（デコード）。"],
+["コンピュータの構成と動作","CPUの動作タイミングを合わせる信号は？","クロック信号。"],
+["コンピュータの構成と動作","クロック周波数の単位は？","Hz（ヘルツ）。1秒あたりのクロック回数を表す。"]
+];
+const unit=document.getElementById('unit'), q=document.getElementById('question'), a=document.getElementById('answer');
+let deck=[], index=0, correct=0, answered=0, revealed=false;
+function shuffle(arr){let x=[...arr];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
+function start(){const selected=unit.value;deck=shuffle(bank.filter(v=>selected==='all'||v[0]===selected));index=0;correct=0;answered=0;show();}
+function show(){
+ if(index>=deck.length){document.querySelector('.quiz').innerHTML=`<div class="end"><div class="tag">一巡完了！</div><h2>おつかれさま！</h2><p>正解数：${correct} / ${answered}</p><p>正答率：${answered?Math.round(correct/answered*100):0}%</p><button class="primary" onclick="location.reload()">もう一度挑戦する</button></div>`;return;}
+ revealed=false;const item=deck[index];document.getElementById('count').textContent=`${index+1} / ${deck.length} 問目`;document.getElementById('score').textContent=`正解 ${correct} / ${answered}`;document.getElementById('bar').style.width=`${index/deck.length*100}%`;document.getElementById('category').textContent=item[0];q.textContent=item[1];a.innerHTML=`<strong>答え：</strong>${item[2]}`;a.classList.remove('show');document.getElementById('reveal').disabled=false;document.getElementById('next').disabled=true;document.getElementById('record').textContent=`正解 ${correct}問 ／ 解答 ${answered}問`;
+}
+document.getElementById('reveal').addEventListener('click',()=>{if(revealed)return;revealed=true;a.classList.add('show');document.getElementById('reveal').disabled=true;document.getElementById('next').disabled=false;});
+document.getElementById('next').addEventListener('click',()=>{if(!revealed)return;const result=confirm('この問題は正解できましたか？\\n「OK」＝正解 ／「キャンセル」＝不正解');if(result)correct++;answered++;index++;show();});
+document.getElementById('reset').addEventListener('click',start);
+unit.addEventListener('change',start);
+start();
+</script>
+</body>
+</html>
